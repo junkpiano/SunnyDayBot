@@ -4,6 +4,8 @@ Estimates mutual fund NAVs before they are published, with market forecasts, as 
 
 ## What It Does
 SunnyDay Bot is a lightweight, mobile-first web page: <https://junkpiano.github.io/SunnyDayBot/>.
+Its public name, on the page and in the iPhone app, is 「投信予報」; SunnyDayBot stays the
+project's code name and stays in the URL, which the app reads.
 
 Japanese funds that invest abroad price their NAV for day D at the foreign closes of the night
 before, converted at D's USD/JPY TTM, and investors usually wait until the evening to see it.
