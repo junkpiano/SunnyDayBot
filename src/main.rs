@@ -504,6 +504,8 @@ fn main() -> Result<()> {
     }
 
     let funds = estimate_funds(&mut history);
+    // OPS-6: the privacy policy the iPhone app's App Store listing links to.
+    fs::write(site_dir.join("privacy.html"), PRIVACY).context("write privacy")?;
     fs::write(
         site_dir.join(FUNDS_FILE),
         funds_json(FUNDS, &funds).to_string(),
@@ -1489,6 +1491,7 @@ fn build_html(results: &[AssetResult], funds: &[FundResult]) -> String {
 }
 
 const TEMPLATE: &str = include_str!("template.html");
+const PRIVACY: &str = include_str!("privacy.html");
 
 fn render_chart(name: &str, series: &[SeriesPoint], forecast: &[ForecastPoint]) -> Result<()> {
     if series.is_empty() {
@@ -1760,6 +1763,18 @@ mod tests {
         assert_eq!(read_history(200, r#"{"F": []}"#).unwrap(), json!({"F": []}));
         assert!(read_history(503, "").is_err());
         assert!(read_history(200, "<html>").is_err());
+    }
+
+    // OPS-6
+    #[test]
+    fn privacy_policy_is_self_contained() {
+        let page = super::PRIVACY;
+        assert!(page.contains("<title>プライバシーポリシー — 投信予報</title>"));
+        assert!(page.contains("個人データを収集しません"));
+        assert!(
+            !page.contains("<script"),
+            "no scripts: nothing runs or tracks"
+        );
     }
 
     // OPS-4
