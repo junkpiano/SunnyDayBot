@@ -53,13 +53,19 @@ exactly this format:
 Published at the site root by every run, for other readers such as the SunnyDay iOS app:
 
 ```json
-[{"name": "eMAXIS Slim 全世界株式（オール・カントリー）", "group": "MSCI"}, ...]
+[{"name": "eMAXIS Slim 全世界株式（オール・カントリー）", "group": "MSCI", "id": "253425",
+  "nav": 35610.0, "nav_date": "2026-11-27", "high": 39019.0, "high_date": "2026-08-14",
+  "drawdown_pct": -8.74}, ...]
 ```
 
-- A JSON array of objects with exactly two string fields, always the full list: every fund the
-  bot estimates, whether or not its data was available that run, in the page's order (a group's
-  funds are next to each other, groups in the order they first appear).
-- `name` is unique and is the key used in `history.json`; `group` is the page's group heading.
+- A JSON array, always the full list: every fund the bot estimates, whether or not its data was
+  available that run, in the page's order (a group's funds are next to each other, groups in the
+  order they first appear).
+- `name` (unique; the key used in `history.json`), `group` (the page's group heading) and `id`
+  (the file name of its `history/<id>.json`, without `.json`) are strings and always present.
+- `nav` and `nav_date` are the latest published NAV; `high` and `high_date` the highest NAV since
+  inception (the latest day of equal highs); `drawdown_pct` = (nav ÷ high − 1) × 100, 2 decimals.
+  All five are null when the fund's data failed in that run.
 
 ## Acceptance
 
@@ -68,7 +74,10 @@ Published at the site root by every run, for other readers such as the SunnyDay 
 - OPS-2: A failure to read the live estimate history other than "not found" stops the run before
   anything is written.
 - OPS-3: Up to 2,500 estimates are kept per fund.
-- OPS-4: Every run publishes `funds.json`: each fund's name and group, in the page's order.
+- OPS-4: Every run publishes `funds.json`: each fund's name, group and id, in the page's order.
+- OPS-5: Each `funds.json` entry has the latest NAV, the high since inception and its date (the
+  card footer's), and the drawdown from it to 2 decimals (the footer shows 1); null when the
+  fund's data failed in that run.
 
 ## Non-functional
 

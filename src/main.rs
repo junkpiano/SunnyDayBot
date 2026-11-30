@@ -503,8 +503,12 @@ fn main() -> Result<()> {
         render_chart(name, &series, &forecast)?;
     }
 
-    fs::write(site_dir.join(FUNDS_FILE), funds_json(FUNDS).to_string()).context("write funds")?;
     let funds = estimate_funds(&mut history);
+    fs::write(
+        site_dir.join(FUNDS_FILE),
+        funds_json(FUNDS, &funds).to_string(),
+    )
+    .context("write funds")?;
     fs::write(
         site_dir.join(HISTORY_FILE),
         serde_json::to_string(&history).context("serialize history")?,
@@ -523,11 +527,24 @@ fn main() -> Result<()> {
     Ok(())
 }
 
-/// `funds.json`: every fund's name and group, in the page's order (OPS-4).
-fn funds_json(funds: &[Fund]) -> Value {
+/// `funds.json`: every fund in the page's order (OPS-4), with this run's high and drawdown where
+/// its data was available (OPS-5).
+fn funds_json(funds: &[Fund], results: &[FundResult]) -> Value {
     funds
         .iter()
-        .map(|f| json!({"name": f.name, "group": f.group}))
+        .map(|f| {
+            let r = results.iter().find(|r| r.name == f.name);
+            json!({
+                "name": f.name,
+                "group": f.group,
+                "id": fund_id(f.url),
+                "nav": r.map(|r| r.nav),
+                "nav_date": r.map(|r| r.date.to_string()),
+                "high": r.map(|r| r.high),
+                "high_date": r.map(|r| r.high_date.to_string()),
+                "drawdown_pct": r.map(|r| round2((r.nav / r.high - 1.0) * 100.0)),
+            })
+        })
         .collect()
 }
 
@@ -1570,7 +1587,7 @@ fn round2(v: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::{
-        Attribution, DateTime, FUNDS, NaiveDate, SeriesPoint, Utc, change_between, fmt_num,
+        Attribution, DateTime, FUNDS, NaiveDate, SeriesPoint, Utc, Value, change_between, fmt_num,
         fund_id, funds_json, history_file, json, nav_target, parse_ttm, record, sparkline,
     };
 
@@ -1748,11 +1765,16 @@ mod tests {
     // OPS-4
     #[test]
     fn lists_every_fund_with_its_group() {
-        let list = funds_json(FUNDS);
+        let list = funds_json(FUNDS, &[]);
         let list = list.as_array().unwrap();
         assert_eq!(list.len(), FUNDS.len());
         for (entry, fund) in list.iter().zip(FUNDS) {
-            assert_eq!(entry, &json!({"name": fund.name, "group": fund.group}));
+            assert_eq!(entry["name"], fund.name);
+            assert_eq!(entry["group"], fund.group);
+            assert_eq!(entry["id"], fund_id(fund.url));
+            // No data this run: the figures are null, the fund is still listed.
+            assert_eq!(entry["high"], Value::Null);
+            assert_eq!(entry["drawdown_pct"], Value::Null);
         }
         // The page shows each group once, so a group's funds must be next to each other.
         let mut groups: Vec<&str> = FUNDS.iter().map(|f| f.group).collect();
@@ -1769,6 +1791,21 @@ mod tests {
         names.sort();
         names.dedup();
         assert_eq!(names.len(), FUNDS.len(), "fund names must be unique");
+    }
+
+    // OPS-5
+    #[test]
+    fn lists_the_high_and_drawdown() {
+        // A result for the second fund only: matched by name, not position.
+        let second = &FUNDS[1];
+        let list = funds_json(FUNDS, &[fund(second.group, second.name, None)]);
+        assert_eq!(
+            list[1],
+            json!({"name": second.name, "group": second.group, "id": fund_id(second.url),
+                   "nav": 100.0, "nav_date": "2026-11-20",
+                   "high": 110.0, "high_date": "2026-11-02", "drawdown_pct": -9.09})
+        );
+        assert_eq!(list[0]["drawdown_pct"], Value::Null);
     }
 
     // OPS-3

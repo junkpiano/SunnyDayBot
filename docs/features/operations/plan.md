@@ -1,6 +1,6 @@
 # Operations — plan
 
-Implements OPS-1 to OPS-4 of [spec.md](spec.md).
+Implements OPS-1 to OPS-5 of [spec.md](spec.md).
 
 The data sources and the `history.json` format this plan reads and writes are contracts in
 [spec.md](spec.md).
@@ -65,7 +65,8 @@ it from cron.
 | CI itself | OPS-1 |
 | `reads_the_published_history` | OPS-2: 404 is empty, any other failure or bad body is an error |
 | `keeps_at_most_2500_entries` | OPS-3 |
-| `lists_every_fund_with_its_group` | OPS-4: `funds.json` is `FUNDS` in order, name and group |
+| `lists_every_fund_with_its_group` | OPS-4: `funds.json` is `FUNDS` in order: name, group, id; figures null without data |
+| `lists_the_high_and_drawdown` | OPS-5: nav, high and drawdown from the run; null without data |
 | `records_and_scores_estimates`, `drops_old_pending_entries` | `record()` |
 
 `main()` reads the history before it writes anything, so a failed read leaves `site/` untouched.
