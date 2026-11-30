@@ -10,8 +10,8 @@ Keep the site up to date by itself, and never publish worse data than it already
   published the day's TTM; every hour from 19:17 to 23:17, as NAVs come out (fund companies in
   the evening, the Investment Trusts Association late at night).
 - **Publishing:** each run rebuilds the whole site and publishes it as a static site at
-  <https://junkpiano.github.io/SunnyDayBot/>: the page, `history.json`, `history/<fund_id>.json`
-  per fund and `<market>_forecast.png` per market.
+  <https://junkpiano.github.io/SunnyDayBot/>: the page, `history.json`, `funds.json`,
+  `history/<fund_id>.json` per fund and `<market>_forecast.png` per market.
 - **Deploying:** a change on `main` reaches the site at the next scheduled run, once its tests
   have passed.
 - **Failures:** a market or fund whose data fails is left out of that run; if the published
@@ -48,6 +48,19 @@ exactly this format:
   GitHub Pages answered 503 for 9 of 34 such reads, and a file that can't be read can't be
   rewritten safely.
 
+## Contract: fund list (`funds.json`)
+
+Published at the site root by every run, for other readers such as the SunnyDay iOS app:
+
+```json
+[{"name": "eMAXIS Slim 全世界株式（オール・カントリー）", "group": "MSCI"}, ...]
+```
+
+- A JSON array of objects with exactly two string fields, always the full list: every fund the
+  bot estimates, whether or not its data was available that run, in the page's order (a group's
+  funds are next to each other, groups in the order they first appear).
+- `name` is unique and is the key used in `history.json`; `group` is the page's group heading.
+
 ## Acceptance
 
 - OPS-1: Every change is tested automatically before it can reach the site, and the site is
@@ -55,6 +68,7 @@ exactly this format:
 - OPS-2: A failure to read the live estimate history other than "not found" stops the run before
   anything is written.
 - OPS-3: Up to 2,500 estimates are kept per fund.
+- OPS-4: Every run publishes `funds.json`: each fund's name and group, in the page's order.
 
 ## Non-functional
 

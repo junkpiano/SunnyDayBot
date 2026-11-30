@@ -17,6 +17,7 @@ const SITE_DIR: &str = "site";
 // Each run reads the published history back from here, adds to it and publishes it again.
 const SITE_URL: &str = "https://junkpiano.github.io/SunnyDayBot/";
 const HISTORY_FILE: &str = "history.json";
+const FUNDS_FILE: &str = "funds.json";
 /// Entries kept per fund in history.json, about ten years: they feed the history files.
 const HISTORY_KEEP: usize = 2500;
 /// The estimate error shown is the average over this many latest NAVs.
@@ -502,6 +503,7 @@ fn main() -> Result<()> {
         render_chart(name, &series, &forecast)?;
     }
 
+    fs::write(site_dir.join(FUNDS_FILE), funds_json(FUNDS).to_string()).context("write funds")?;
     let funds = estimate_funds(&mut history);
     fs::write(
         site_dir.join(HISTORY_FILE),
@@ -519,6 +521,14 @@ fn main() -> Result<()> {
     println!("Wrote {}/index.html", SITE_DIR);
 
     Ok(())
+}
+
+/// `funds.json`: every fund's name and group, in the page's order (OPS-4).
+fn funds_json(funds: &[Fund]) -> Value {
+    funds
+        .iter()
+        .map(|f| json!({"name": f.name, "group": f.group}))
+        .collect()
 }
 
 fn fetch_series(ticker: &str) -> Result<Vec<SeriesPoint>> {
@@ -1560,8 +1570,8 @@ fn round2(v: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::{
-        Attribution, DateTime, NaiveDate, SeriesPoint, Utc, change_between, fmt_num, fund_id,
-        history_file, json, nav_target, parse_ttm, record, sparkline,
+        Attribution, DateTime, FUNDS, NaiveDate, SeriesPoint, Utc, change_between, fmt_num,
+        fund_id, funds_json, history_file, json, nav_target, parse_ttm, record, sparkline,
     };
 
     use super::{
@@ -1733,6 +1743,32 @@ mod tests {
         assert_eq!(read_history(200, r#"{"F": []}"#).unwrap(), json!({"F": []}));
         assert!(read_history(503, "").is_err());
         assert!(read_history(200, "<html>").is_err());
+    }
+
+    // OPS-4
+    #[test]
+    fn lists_every_fund_with_its_group() {
+        let list = funds_json(FUNDS);
+        let list = list.as_array().unwrap();
+        assert_eq!(list.len(), FUNDS.len());
+        for (entry, fund) in list.iter().zip(FUNDS) {
+            assert_eq!(entry, &json!({"name": fund.name, "group": fund.group}));
+        }
+        // The page shows each group once, so a group's funds must be next to each other.
+        let mut groups: Vec<&str> = FUNDS.iter().map(|f| f.group).collect();
+        groups.dedup();
+        let mut unique = groups.clone();
+        unique.sort();
+        unique.dedup();
+        assert_eq!(
+            groups.len(),
+            unique.len(),
+            "a group's funds are split: {groups:?}"
+        );
+        let mut names: Vec<&str> = FUNDS.iter().map(|f| f.name).collect();
+        names.sort();
+        names.dedup();
+        assert_eq!(names.len(), FUNDS.len(), "fund names must be unique");
     }
 
     // OPS-3
