@@ -83,6 +83,14 @@ const FUNDS: &[Fund] = &[
     },
     Fund {
         group: "MSCI",
+        name: "SBI・オールカントリー・インデックス・ファンド",
+        url: "https://toushin-lib.fwg.ne.jp/FdsWeb/FDST030000/csv-file-download?isinCd=JP90C000TE79&associFundCd=8931126B",
+        legs: &[("ACWI", 1.0)],
+        hedged: false,
+        tokyo_etf: None,
+    },
+    Fund {
+        group: "MSCI",
         name: "eMAXIS Slim 全世界株式（除く日本）",
         url: "https://www.am.mufg.jp/fund_file/setteirai/253209.csv",
         legs: &[("ACWI", 1.0)],

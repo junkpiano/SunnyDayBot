@@ -27,6 +27,7 @@ described by:
 |---|---|---|---|---|---|
 | MSCI | eMAXIS Slim 全世界株式（オール・カントリー） | ACWI | no | — | <https://www.am.mufg.jp/fund_file/setteirai/253425.csv> |
 | MSCI | 楽天・プラス・オールカントリー株式インデックス・ファンド | ACWI | no | — | <https://www.rakuten-toushin.co.jp/assets/csv/chart_100086.csv> |
+| MSCI | SBI・オールカントリー・インデックス・ファンド | ACWI | no | — | <https://toushin-lib.fwg.ne.jp/FdsWeb/FDST030000/csv-file-download?isinCd=JP90C000TE79&associFundCd=8931126B> |
 | MSCI | eMAXIS Slim 全世界株式（除く日本） | ACWI | no | — | <https://www.am.mufg.jp/fund_file/setteirai/253209.csv> |
 | MSCI | eMAXIS Slim 先進国株式インデックス | URTH | no | — | <https://www.am.mufg.jp/fund_file/setteirai/252653.csv> |
 | S&P500 | eMAXIS Slim 米国株式（S&P500） | ^GSPC | no | — | <https://www.am.mufg.jp/fund_file/setteirai/253266.csv> |
