@@ -1771,6 +1771,7 @@ mod tests {
         let page = super::PRIVACY;
         assert!(page.contains("<title>プライバシーポリシー — 投信予報</title>"));
         assert!(page.contains("個人データを収集しません"));
+        assert!(page.contains("免責事項"));
         assert!(
             !page.contains("<script"),
             "no scripts: nothing runs or tracks"
