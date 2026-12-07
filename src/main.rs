@@ -285,7 +285,7 @@ const FUNDS: &[Fund] = &[
         group: "Gold",
         name: "SBI・iシェアーズ・ゴールドファンド（為替ヘッジなし）",
         url: "https://toushin-lib.fwg.ne.jp/FdsWeb/FDST030000/csv-file-download?isinCd=JP90C000PLM4&associFundCd=8931A236",
-        legs: &[("GLDM", 1.0)],
+        legs: &[("IGLN.L", 1.0)],
         hedged: false,
         tokyo_etf: None,
     },
@@ -293,7 +293,7 @@ const FUNDS: &[Fund] = &[
         group: "Gold",
         name: "SBI・iシェアーズ・ゴールドファンド（為替ヘッジあり）",
         url: "https://toushin-lib.fwg.ne.jp/FdsWeb/FDST030000/csv-file-download?isinCd=JP90C000PLL6&associFundCd=89319236",
-        legs: &[("GLDM", 1.0)],
+        legs: &[("IGLN.L", 1.0)],
         hedged: true,
         tokyo_etf: None,
     },
@@ -325,7 +325,7 @@ const FUNDS: &[Fund] = &[
         group: "Gold Plus",
         name: "Tracers MSCIオール・カントリー・ゴールドプラス",
         url: "https://toushin-lib.fwg.ne.jp/FdsWeb/FDST030000/csv-file-download?isinCd=JP90C000SNW3&associFundCd=02311263",
-        legs: &[("ACWI", 1.0), ("GLDM", 1.0)],
+        legs: &[("ACWI", 1.0), ("GC=F", 1.0)],
         hedged: false,
         tokyo_etf: None,
     },
@@ -333,7 +333,7 @@ const FUNDS: &[Fund] = &[
         group: "Gold Plus",
         name: "Tracers S&P500ゴールドプラス",
         url: "https://toushin-lib.fwg.ne.jp/FdsWeb/FDST030000/csv-file-download?isinCd=JP90C000NS46&associFundCd=02315228",
-        legs: &[("^GSPC", 1.0), ("GLDM", 1.0)],
+        legs: &[("^GSPC", 1.0), ("GC=F", 1.0)],
         hedged: false,
         tokyo_etf: None,
     },
@@ -341,7 +341,7 @@ const FUNDS: &[Fund] = &[
         group: "Gold Plus",
         name: "Tracers NASDAQ100ゴールドプラス",
         url: "https://toushin-lib.fwg.ne.jp/FdsWeb/FDST030000/csv-file-download?isinCd=JP90C000RH60&associFundCd=02311251",
-        legs: &[("^NDX", 1.0), ("GLDM", 1.0)],
+        legs: &[("^NDX", 1.0), ("GC=F", 1.0)],
         hedged: false,
         tokyo_etf: None,
     },
@@ -401,8 +401,11 @@ struct FundResult {
 #[derive(Debug, PartialEq)]
 enum Attribution {
     /// (ticker, weight, change) of each leg, and USD/JPY's change; None for a hedged fund.
+    /// `gold` is a Gold Plus fund's gold futures change, added after conversion: only the
+    /// futures margin is in dollars.
     Parts {
         legs: Vec<(&'static str, f64, f64)>,
+        gold: Option<f64>,
         fx: Option<f64>,
     },
     /// The change of the Tokyo ETF's yen price, which can't be split.
@@ -412,8 +415,9 @@ enum Attribution {
 impl Attribution {
     fn ratio(&self) -> f64 {
         match self {
-            Attribution::Parts { legs, fx } => {
+            Attribution::Parts { legs, gold, fx } => {
                 (1.0 + legs.iter().map(|&(_, w, c)| w * (c - 1.0)).sum::<f64>()) * fx.unwrap_or(1.0)
+                    + gold.map_or(0.0, |g| g - 1.0)
             }
             Attribution::Etf(_, change) => *change,
         }
@@ -423,12 +427,13 @@ impl Attribution {
     fn line(&self) -> String {
         let pct = |c: f64| format!("{:+.2}%", (c - 1.0) * 100.0);
         match self {
-            Attribution::Parts { legs, fx } => legs
+            Attribution::Parts { legs, gold, fx } => legs
                 .iter()
                 .map(|&(t, w, c)| match w {
                     1.0 => format!("{} {}", leg_name(t), pct(c)),
                     _ => format!("{} {} ×{}", leg_name(t), pct(c), w),
                 })
+                .chain(gold.map(|g| format!("Gold {}", pct(g))))
                 .chain(std::iter::once(match fx {
                     Some(fx) => format!("USD/JPY {}", pct(*fx)),
                     None => "USD/JPY hedged".to_string(),
@@ -448,7 +453,7 @@ fn leg_name(ticker: &str) -> &str {
         "URTH" => "MSCI World",
         "^NYFANG" => "FANG+",
         "^SOX" => "SOX",
-        "GLDM" | "GC=F" => "Gold",
+        "GLDM" | "GC=F" | "IGLN.L" => "Gold",
         "1540.T" => "1540 (yen)",
         other => other,
     }
@@ -660,6 +665,69 @@ fn fetch_chart(ticker: &str, interval: &str, range: &str) -> Result<Vec<SeriesPo
     Err(last_error.unwrap_or_else(|| anyhow!("request failed for {}", ticker)))
 }
 
+/// The gold futures leg of a Gold Plus fund (EST-10).
+const GOLD_FUTURES: &str = "GC=F";
+
+/// COMEX gold's change between the settlements before `nav_date` and `target`, from hourly
+/// prices; GLDM's daily closes when those can't be fetched.
+fn gold_change(
+    cache: &mut HashMap<&'static str, Vec<SeriesPoint>>,
+    nav_date: NaiveDate,
+    target: NaiveDate,
+) -> Result<f64> {
+    // An empty series when the fetch failed, so it isn't retried for every fund.
+    const HOURLY: &str = "GC=F 60m";
+    let hourly = cache.entry(HOURLY).or_insert_with(|| {
+        fetch_chart(GOLD_FUTURES, "60m", "1mo")
+            .inspect_err(|e| eprintln!("Failed to fetch hourly gold: {:#}", e))
+            .unwrap_or_default()
+    });
+    match settle_change(hourly, nav_date, target) {
+        Ok(change) => return Ok(change),
+        Err(e) => eprintln!("Gold futures fall back to GLDM: {:#}", e),
+    }
+    if !cache.contains_key("GLDM") {
+        cache.insert("GLDM", fetch_series("GLDM")?);
+    }
+    change_between(&cache["GLDM"], nav_date, target)
+}
+
+/// Change between the last hourly prices before COMEX's 13:30 New York settlement on the
+/// weekday before each date. Daily futures closes don't line up with the funds' prices.
+fn settle_change(hourly: &[SeriesPoint], nav_date: NaiveDate, target: NaiveDate) -> Result<f64> {
+    let price = |d: NaiveDate| {
+        let cutoff = settlement(d) - Duration::hours(1);
+        hourly
+            .iter()
+            .rev()
+            .find(|p| p.at <= cutoff)
+            // A bar from more than a day before is a gap in the data, not that day's price.
+            .filter(|p| cutoff - p.at < Duration::hours(24))
+            .map(|p| p.close)
+            .ok_or_else(|| anyhow!("no hourly gold before {}", cutoff))
+    };
+    Ok(price(target)? / price(nav_date)?)
+}
+
+/// 13:30 New York time on the weekday before `d`. US daylight saving time runs from the second
+/// Sunday of March to the first Sunday of November.
+fn settlement(d: NaiveDate) -> DateTime<Utc> {
+    let mut day = d.pred_opt().unwrap();
+    while day.weekday().number_from_monday() > 5 {
+        day = day.pred_opt().unwrap();
+    }
+    let sunday = |month: u32, nth: u32| {
+        let first = NaiveDate::from_ymd_opt(day.year(), month, 1).unwrap();
+        first
+            + Duration::days(
+                ((7 - first.weekday().num_days_from_sunday()) % 7 + 7 * (nth - 1)) as i64,
+            )
+    };
+    let dst = day >= sunday(3, 2) && day < sunday(11, 1);
+    let utc_hour = if dst { 17 } else { 18 };
+    day.and_hms_opt(utc_hour, 30, 0).unwrap().and_utc()
+}
+
 /// Each fund's estimate of today's NAV; funds whose data is unavailable are left out.
 fn estimate_funds(history: &mut Value) -> Vec<FundResult> {
     let target = nav_target(Utc::now());
@@ -723,13 +791,19 @@ fn estimate_funds(history: &mut Value) -> Vec<FundResult> {
                     let fx = change_since_time(&fetch_chart(USDJPY, "60m", "1mo")?, close)?;
                     Attribution::Parts {
                         legs: vec![(f.legs[0].0, 1.0, leg)],
+                        gold: None,
                         fx: Some(fx),
                     }
                 }
             } else {
                 // Closes before the target date: later ones belong to the NAV after it.
                 let mut legs = Vec::new();
+                let mut gold = None;
                 for &(ticker, weight) in f.legs {
+                    if ticker == GOLD_FUTURES {
+                        gold = Some(gold_change(&mut cache, date, target)?);
+                        continue;
+                    }
                     let series = match cache.get(ticker) {
                         Some(series) => series,
                         None => cache.entry(ticker).or_insert(fetch_series(ticker)?),
@@ -764,7 +838,7 @@ fn estimate_funds(history: &mut Value) -> Vec<FundResult> {
                     });
                     Some(fx_part(base, fx_now, &fx, date)?)
                 };
-                Attribution::Parts { legs, fx }
+                Attribution::Parts { legs, gold, fx }
             };
             Ok((Some(attribution), rows, prev, high_date, high))
         })()
@@ -1605,6 +1679,7 @@ mod tests {
     use super::{
         Accuracy, FundResult, HISTORY_KEEP, accuracy_line, build_html, classify, etf_change,
         fund_card, fx_part, msci_change, now_rate, parse_msci, parse_nav, read_history,
+        settle_change, settlement,
     };
 
     fn day(s: &str) -> NaiveDate {
@@ -1632,6 +1707,7 @@ mod tests {
             estimate,
             attribution: estimate.map(|e| Attribution::Parts {
                 legs: vec![("^GSPC", 1.0, e / 100.0)],
+                gold: None,
                 fx: None,
             }),
             high_date: day("2026-11-02"),
@@ -1860,6 +1936,7 @@ mod tests {
     fn attributes_estimates() {
         let one = Attribution::Parts {
             legs: vec![("^GSPC", 1.0, 0.9679)],
+            gold: None,
             fx: Some(0.9908),
         };
         assert_eq!(one.line(), "S&P500 -3.21% · USD/JPY -0.92%");
@@ -1867,6 +1944,7 @@ mod tests {
 
         let lev = Attribution::Parts {
             legs: vec![("^NDX", 3.0, 0.985)],
+            gold: None,
             fx: None,
         };
         assert_eq!(lev.line(), "NASDAQ100 -1.50% ×3 · USD/JPY hedged");
@@ -1874,6 +1952,7 @@ mod tests {
 
         let two = Attribution::Parts {
             legs: vec![("ACWI", 1.0, 1.004), ("GLDM", 1.0, 1.011)],
+            gold: None,
             fx: Some(1.0),
         };
         assert_eq!(
@@ -1885,6 +1964,77 @@ mod tests {
         let etf = Attribution::Etf("1540.T", 1.0085);
         assert_eq!(etf.line(), "1540 (yen) +0.85%");
         assert_eq!(etf.ratio(), 1.0085);
+    }
+
+    // EST-10
+    #[test]
+    fn gold_futures_at_settlement() {
+        let at = |s: &str| s.parse::<DateTime<Utc>>().unwrap();
+        // Monday's NAV uses Friday; winter is UTC-5, summer UTC-4.
+        assert_eq!(settlement(day("2026-12-07")), at("2026-12-04T18:30:00Z"));
+        assert_eq!(settlement(day("2026-07-15")), at("2026-07-14T17:30:00Z"));
+        assert_eq!(settlement(day("2026-03-09")), at("2026-03-06T18:30:00Z"));
+        assert_eq!(settlement(day("2026-03-10")), at("2026-03-09T17:30:00Z"));
+        assert_eq!(settlement(day("2026-11-02")), at("2026-10-30T17:30:00Z"));
+        assert_eq!(settlement(day("2026-11-03")), at("2026-11-02T18:30:00Z"));
+
+        let bar = |t: &str, close: f64| SeriesPoint {
+            date: at(t).date_naive(),
+            at: at(t),
+            close,
+        };
+        let hourly = [
+            bar("2026-12-03T16:00:00Z", 90.0),
+            bar("2026-12-03T17:00:00Z", 100.0), // the last bar to close by 18:30
+            bar("2026-12-03T18:00:00Z", 95.0),
+            bar("2026-12-04T17:00:00Z", 102.0),
+            bar("2026-12-04T18:00:00Z", 999.0),
+        ];
+        // NAV of Fri 12/04 (Thu's settlement) to the estimate for Mon 12/07 (Fri's).
+        let c = settle_change(&hourly, day("2026-12-04"), day("2026-12-07")).unwrap();
+        assert!((c - 1.02).abs() < 1e-12);
+        assert!(settle_change(&hourly, day("2026-12-01"), day("2026-12-07")).is_err());
+        // Nothing within a day before the cutoff: a gap, so GLDM is used instead.
+        assert!(settle_change(&hourly, day("2026-12-04"), day("2026-12-09")).is_err());
+        assert!(settle_change(&[], day("2026-12-04"), day("2026-12-07")).is_err());
+
+        // Summer, Friday's NAV to Monday's estimate: cutoffs Thu and Fri 16:30Z.
+        let summer = [
+            bar("2026-07-09T16:00:00Z", 50.0),
+            bar("2026-07-09T17:00:00Z", 999.0),
+            bar("2026-07-10T16:00:00Z", 51.0),
+            bar("2026-07-10T17:00:00Z", 999.0),
+        ];
+        let c = settle_change(&summer, day("2026-07-10"), day("2026-07-13")).unwrap();
+        assert!((c - 1.02).abs() < 1e-12);
+
+        // The funds table: which funds use the gold legs.
+        let legs = |name: &str| FUNDS.iter().find(|f| f.name == name).unwrap();
+        for h in ["なし", "あり"] {
+            let f = legs(&format!(
+                "SBI・iシェアーズ・ゴールドファンド（為替ヘッジ{h}）"
+            ));
+            assert_eq!(f.legs, &[("IGLN.L", 1.0)]);
+        }
+        let plus: Vec<_> = FUNDS.iter().filter(|f| f.group == "Gold Plus").collect();
+        assert_eq!(plus.len(), 3);
+        assert!(
+            plus.iter()
+                .all(|f| f.legs[1] == ("GC=F", 1.0) && f.tokyo_etf.is_none())
+        );
+        assert!(legs("三菱UFJ 純金ファンド").tokyo_etf.is_some());
+    }
+
+    // EST-11
+    #[test]
+    fn gold_plus_converts_equities_only() {
+        let gp = Attribution::Parts {
+            legs: vec![("^GSPC", 1.0, 1.01)],
+            gold: Some(1.02),
+            fx: Some(0.99),
+        };
+        assert!((gp.ratio() - (1.01 * 0.99 + 0.02)).abs() < 1e-12);
+        assert_eq!(gp.line(), "S&P500 +1.00% · Gold +2.00% · USD/JPY -1.00%");
     }
 
     // HIST-7
