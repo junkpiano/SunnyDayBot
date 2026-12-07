@@ -18,7 +18,10 @@ described by:
   weighted sum of the legs' changes: a weight of 2 is a 2x leveraged fund, two legs of 1 are a
   100% + 100% fund. Where an index's own daily closes are unreliable, a liquid ETF stands in
   for it (ACWI, URTH, GLDM); ACWI and URTH follow MSCI's own levels once they are published
-  (see [estimation](../estimation/spec.md)).
+  (see [estimation](../estimation/spec.md)). A fund holding an ETF follows that ETF where Yahoo
+  has it (the SBI・iシェアーズ gold funds hold the iShares Physical Gold ETC, `IGLN.L` in USD on
+  London). `GC=F` in a Gold Plus fund is a gold futures leg, priced and converted as
+  [estimation](../estimation/spec.md) says.
 - **Hedged:** hedged to yen, so USD/JPY doesn't move its NAV.
 - **Tokyo ETF:** the Tokyo-listed ETF the fund holds, for a fund priced at its NAV date's own
   Tokyo close (see [estimation](../estimation/spec.md)).
@@ -52,14 +55,14 @@ described by:
 | Gold | 三菱UFJ 純金ファンド | GC=F | no | 1540.T | <https://www.am.mufg.jp/fund_file/setteirai/251065.csv> |
 | Gold | 楽天・ゴールド・ファンド（為替ヘッジなし） | GLDM | no | — | <https://www.rakuten-toushin.co.jp/assets/csv/chart_100123.csv> |
 | Gold | 楽天・ゴールド・ファンド（為替ヘッジあり） | GLDM | yes | — | <https://www.rakuten-toushin.co.jp/assets/csv/chart_100122.csv> |
-| Gold | SBI・iシェアーズ・ゴールドファンド（為替ヘッジなし） | GLDM | no | — | <https://toushin-lib.fwg.ne.jp/FdsWeb/FDST030000/csv-file-download?isinCd=JP90C000PLM4&associFundCd=8931A236> |
-| Gold | SBI・iシェアーズ・ゴールドファンド（為替ヘッジあり） | GLDM | yes | — | <https://toushin-lib.fwg.ne.jp/FdsWeb/FDST030000/csv-file-download?isinCd=JP90C000PLL6&associFundCd=89319236> |
+| Gold | SBI・iシェアーズ・ゴールドファンド（為替ヘッジなし） | IGLN.L | no | — | <https://toushin-lib.fwg.ne.jp/FdsWeb/FDST030000/csv-file-download?isinCd=JP90C000PLM4&associFundCd=8931A236> |
+| Gold | SBI・iシェアーズ・ゴールドファンド（為替ヘッジあり） | IGLN.L | yes | — | <https://toushin-lib.fwg.ne.jp/FdsWeb/FDST030000/csv-file-download?isinCd=JP90C000PLL6&associFundCd=89319236> |
 | Gold | ステート・ストリート・ゴールド・オープン（為替ヘッジなし） | GLDM | no | — | <https://toushin-lib.fwg.ne.jp/FdsWeb/FDST030000/csv-file-download?isinCd=JP90C000RXU8&associFundCd=55311258> |
 | Gold | アモーヴァ ゴールド・ファンド（為替ヘッジなし） | GLDM | no | — | <https://toushin-lib.fwg.ne.jp/FdsWeb/FDST030000/csv-file-download?isinCd=JP90C000F6M7&associFundCd=02312177> |
 | Gold | アモーヴァ ゴールド・ファンド（為替ヘッジあり） | GLDM | yes | — | <https://toushin-lib.fwg.ne.jp/FdsWeb/FDST030000/csv-file-download?isinCd=JP90C000F6L9&associFundCd=02311177> |
-| Gold Plus | Tracers MSCIオール・カントリー・ゴールドプラス | ACWI + GLDM | no | — | <https://toushin-lib.fwg.ne.jp/FdsWeb/FDST030000/csv-file-download?isinCd=JP90C000SNW3&associFundCd=02311263> |
-| Gold Plus | Tracers S&P500ゴールドプラス | ^GSPC + GLDM | no | — | <https://toushin-lib.fwg.ne.jp/FdsWeb/FDST030000/csv-file-download?isinCd=JP90C000NS46&associFundCd=02315228> |
-| Gold Plus | Tracers NASDAQ100ゴールドプラス | ^NDX + GLDM | no | — | <https://toushin-lib.fwg.ne.jp/FdsWeb/FDST030000/csv-file-download?isinCd=JP90C000RH60&associFundCd=02311251> |
+| Gold Plus | Tracers MSCIオール・カントリー・ゴールドプラス | ACWI + GC=F | no | — | <https://toushin-lib.fwg.ne.jp/FdsWeb/FDST030000/csv-file-download?isinCd=JP90C000SNW3&associFundCd=02311263> |
+| Gold Plus | Tracers S&P500ゴールドプラス | ^GSPC + GC=F | no | — | <https://toushin-lib.fwg.ne.jp/FdsWeb/FDST030000/csv-file-download?isinCd=JP90C000NS46&associFundCd=02315228> |
+| Gold Plus | Tracers NASDAQ100ゴールドプラス | ^NDX + GC=F | no | — | <https://toushin-lib.fwg.ne.jp/FdsWeb/FDST030000/csv-file-download?isinCd=JP90C000RH60&associFundCd=02311251> |
 
 ## Acceptance
 

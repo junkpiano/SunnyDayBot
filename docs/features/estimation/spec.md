@@ -12,7 +12,8 @@ the NAV is out.
 - **How a NAV is priced:** a Japanese fund holding foreign assets prices its NAV dated D at the
   foreign closes of the day before D, converted at D's USD TTM (MUFG's midpoint of TTS and TTB,
   set around 10:00 JST).
-- **Estimate** = latest NAV × index change × currency change:
+- **Estimate** = latest NAV × index change × currency change; for a Gold Plus fund, latest NAV ×
+  (equity change × currency change + gold change − 1):
   - **Index change** = 1 + Σ weight × (leg change − 1). A leg's change runs from its last close
     before the NAV date to its last close before the target date.
   - **MSCI legs:** a leg standing in for an MSCI index (ACWI for MSCI ACWI, URTH for MSCI World)
@@ -21,6 +22,12 @@ the NAV is out.
     prices a market that was closed (a Japanese holiday, say) a day early. Days MSCI hasn't
     published yet are filled in with the ETF's change since MSCI's latest day; without MSCI's
     levels the leg is the ETF alone.
+  - **Gold futures leg** (Gold Plus funds, which hold COMEX gold futures for 100% of the NAV on
+    top of 100% in equities): COMEX gold (`GC=F`) at the last hourly price before 13:30 New
+    York time, the settlement, on the last US weekday before the NAV date and before the
+    target. Daily futures closes are not used: they don't line up with the funds' prices.
+    Only the margin is in dollars, so the gold move is not converted at USD/JPY; the equity
+    leg is. Without hourly gold prices the leg follows GLDM's closes.
   - **Currency change** (unhedged funds only) = current USD/JPY ÷ the NAV date's TTM. The
     current rate is the target date's TTM once it is out; before that the latest hourly
     USD/JPY close, or the latest daily close if the hourly one can't be had (daily USD/JPY
@@ -49,6 +56,11 @@ the NAV is out.
   page is for another date.
 - EST-9: An MSCI leg follows MSCI's levels up to MSCI's latest published day before the target
   and the ETF's change after it; with no MSCI levels, it follows the ETF.
+- EST-10: A gold futures leg moves with COMEX gold's last hourly price before 13:30 New York
+  time on the last US weekday before the NAV date and before the target; without hourly prices
+  it follows GLDM.
+- EST-11: A Gold Plus fund's estimate is NAV × (equity change × currency change + gold change −
+  1): USD/JPY moves the equity part only.
 
 ## Non-functional
 
@@ -66,3 +78,6 @@ Known gaps, each small next to the daily move; correct for them if the error mat
 - Hedge cost.
 - A distribution fund's drop by its payout on the record date.
 - ETF ex-dividend drops on a day MSCI hasn't published yet (ACWI, twice a year).
+- Leveraged funds on index futures: Yahoo's daily futures closes don't line up with the funds'
+  NAVs (3x NASDAQ100 over 246 NAVs: 3.0% average error on `NQ=F`, 0.12% on `^NDX`), so they stay
+  on the index.
