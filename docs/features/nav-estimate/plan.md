@@ -29,7 +29,7 @@ Implements NAV-1 to NAV-4 of [spec.md](spec.md).
 - The estimate card shows `NAV <date>` → `<target> NAV estimate`, and the change is
   estimate ÷ NAV − 1.
 - The published card shows the NAV, its change from the previous NAV in 円 and %, and "Published.
-  The next estimate comes with the 7:17 update."
+  Next estimate tomorrow morning."
 
 ## Tests
 

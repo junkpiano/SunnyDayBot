@@ -76,7 +76,7 @@ Published at the site root by every run, for other readers such as the SunnyDay 
 - OPS-3: Up to 2,500 estimates are kept per fund.
 - OPS-4: Every run publishes `funds.json`: each fund's name, group and id, in the page's order.
 - OPS-5: Each `funds.json` entry has the latest NAV, the high since inception and its date (the
-  card footer's), and the drawdown from it to 2 decimals (the footer shows 1); null when the
+  app's high line), and the drawdown from it to 2 decimals; null when the
   fund's data failed in that run.
 - OPS-6: Every run publishes `privacy.html`, the privacy policy of 投信予報 (app and page): no
   personal data collected, favorites and data only on the device, GitHub Pages' access logs,

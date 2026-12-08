@@ -14,7 +14,8 @@ Implements ACC-1 to ACC-3 of [spec.md](spec.md).
 
 - **High:** `rows.fold(rows[0], |h, r| if r.1 >= h.1 { r } else { h })`, so a fund back at its
   high shows today's date.
-- **Drawdown:** latest NAV ÷ high − 1, shown with one decimal.
+- **Drawdown:** latest NAV ÷ high − 1, in `funds.json` only. On the page, the chart script takes
+  the high from the history file the same way (`r[1] >= a[1]`) for the Drawdown label.
 - **Badges:**
   - estimate card: `New high (estimate)` if `estimate.round() > high`, else `High on <NAV date>`
     if the NAV is the high;

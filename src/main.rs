@@ -1390,12 +1390,11 @@ fn weather(pct: f64) -> &'static str {
 }
 
 fn fund_card(f: &FundResult) -> String {
-    let drawdown = (f.nav / f.high - 1.0) * 100.0;
     let Some(estimate) = f.estimate else {
         let diff = f.nav - f.prev.1;
         let change = (f.nav / f.prev.1 - 1.0) * 100.0;
         let badge = if f.nav >= f.high {
-            r#"<span class="badge high">🎉 High today</span>"#
+            r#"<span class="badge high">High today</span>"#
         } else {
             ""
         };
@@ -1406,9 +1405,9 @@ fn fund_card(f: &FundResult) -> String {
     <div><div class="label">NAV {date}</div><div class="num big {cls}">{nav}<small>円</small></div></div>
   </div>
   <div class="change {cls}">{weather} {diff}円 ({change:+.2}%) vs {prev_date}</div>
-  <div class="label">Published. The next estimate comes with the 7:17 update.</div>
+  <div class="label">Published. Next estimate tomorrow morning.</div>
   {spark}
-  <footer>High since inception {high}円 on {high_date} · {drawdown:+.1}%<br>{accuracy}</footer>
+  <footer>{accuracy}</footer>
 </article>"#,
             name = f.name,
             id = f.id,
@@ -1420,18 +1419,16 @@ fn fund_card(f: &FundResult) -> String {
             change = change,
             prev_date = f.prev.0.format("%m/%d"),
             weather = weather(change),
-            high = fmt_num(f.high, 0),
-            high_date = f.high_date,
             accuracy = accuracy_line(&f.accuracy),
         );
     };
     let target = format!("{} NAV estimate", f.target.format("%m/%d"));
     let change = (estimate / f.nav - 1.0) * 100.0;
     let badge = if estimate.round() > f.high {
-        r#"<span class="badge high">🎉 New high (estimate)</span>"#.to_string()
+        r#"<span class="badge high">New high (estimate)</span>"#.to_string()
     } else if f.nav >= f.high {
         format!(
-            r#"<span class="badge high">🎉 High on {}</span>"#,
+            r#"<span class="badge high">High on {}</span>"#,
             f.date.format("%m/%d")
         )
     } else {
@@ -1448,7 +1445,7 @@ fn fund_card(f: &FundResult) -> String {
   <div class="change {cls}">{weather} {change:+.2}%</div>
   <div class="label">{attribution}</div>
   {spark}
-  <footer>High since inception {high}円 on {high_date} · {drawdown:+.1}%<br>{accuracy}</footer>
+  <footer>{accuracy}</footer>
 </article>"#,
         name = f.name,
         id = f.id,
@@ -1465,9 +1462,6 @@ fn fund_card(f: &FundResult) -> String {
         cls = pct_class(change),
         change = change,
         weather = weather(change),
-        high = fmt_num(f.high, 0),
-        high_date = f.high_date,
-        drawdown = drawdown,
         accuracy = accuracy_line(&f.accuracy),
     )
 }
@@ -1796,7 +1790,7 @@ mod tests {
     fn shows_a_published_nav() {
         let card = fund_card(&fund("G", "F", None));
         assert!(card.contains(r#"class="change up">☀️ +2円 (+2.04%) vs 11/19"#));
-        assert!(card.contains("next estimate comes with the 7:17 update"));
+        assert!(card.contains("Next estimate tomorrow morning."));
         assert!(!card.contains("USD/JPY"));
     }
 
@@ -1804,14 +1798,14 @@ mod tests {
     #[test]
     fn shows_the_high_and_drawdown() {
         let card = fund_card(&fund("G", "F", Some(102.0)));
-        assert!(card.contains("High since inception 110円 on 2026-11-02 · -9.1%"));
-        assert!(!card.contains("🎉"));
-        assert!(fund_card(&fund("G", "F", Some(111.0))).contains("🎉 New high (estimate)"));
+        assert!(!card.contains("High since inception"));
+        assert!(!card.contains("badge"));
+        assert!(fund_card(&fund("G", "F", Some(111.0))).contains(">New high (estimate)<"));
         let mut at_high = fund("G", "F", Some(99.0));
         at_high.high = 100.0;
-        assert!(fund_card(&at_high).contains("🎉 High on 11/20"));
+        assert!(fund_card(&at_high).contains(">High on 11/20<"));
         at_high.estimate = None;
-        assert!(fund_card(&at_high).contains("🎉 High today"));
+        assert!(fund_card(&at_high).contains(">High today<"));
     }
 
     // ACC-3

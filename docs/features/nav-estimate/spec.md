@@ -13,7 +13,7 @@ Show each fund's likely NAV for today in the morning, hours before the fund comp
 - Under it, the estimate's % change with a weather icon (☀️ rise, ☔ fall, ☁️ no change),
   coloured green for a rise and red for a fall.
 - Once today's NAV is out, the card shows that NAV instead, with its change in 円 and % from the
-  previous NAV, and says the next estimate comes with the 07:17 update.
+  previous NAV, and says the next estimate comes tomorrow morning.
 
 How the estimate is made is the [estimation](../estimation/spec.md) feature.
 
@@ -25,7 +25,7 @@ How the estimate is made is the [estimation](../estimation/spec.md) feature.
   change.
 - NAV-3: A rise is coloured green, a fall red, no change grey.
 - NAV-4: Once the target date's NAV is published, the card shows it with its change in 円 and %
-  from the previous NAV, and says the next estimate comes with the 07:17 update.
+  from the previous NAV, and says the next estimate comes tomorrow morning.
 
 ## Non-functional
 

@@ -78,7 +78,7 @@ h2 span { color: var(--muted); font-weight: 400; font-size: 14px; margin-left: 6
   {{body}}
   <p class="note">
     Next NAV estimate = latest NAV × change of the tracked index × change of USD/JPY since the closes that NAV was priced at.
-    Market forecasts come from a Prophet model; BUY/SELL/HOLD compares the current price with the forecast.
+    BUY/SELL/HOLD compares the current price with the market forecast.
     Mechanically computed figures for reference only. Not investment advice.
   </p>
 </div>
@@ -182,10 +182,12 @@ function draw(box, all) {
   const line = rows.map((r, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(dd ? r[5] : r[1]).toFixed(1)}`).join('');
   const dots = dd ? '' : rows.map((r, i) => r[2] == null ? ''
     : `<circle cx="${x(i).toFixed(1)}" cy="${y(r[2]).toFixed(1)}" r="1.8"/>`).join('');
+  // ACC-1: Drawdown's 0% line is the high since inception (the latest of equal highs).
+  const top = all.reduce((a, r) => r[1] >= a[1] ? r : a);
   const label = v => dd ? pct(v) : yen(v);
   const svg = box.querySelector('svg');
   svg.innerHTML = `<path d="${line}"/>${dots}`
-    + `<text x="${W - 2}" y="12" text-anchor="end">${label(hi)}</text>`
+    + `<text x="${W - 2}" y="12" text-anchor="end">${dd ? `High ${yen(top[1])} on ${top[0]}` : label(hi)}</text>`
     + `<text x="${W - 2}" y="${H - 2}" text-anchor="end">${label(lo)}</text>`
     + '<line y1="0" y2="' + H + '"/>';
   const tip = box.querySelector('.label');
