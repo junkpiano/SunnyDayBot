@@ -79,7 +79,8 @@ Published at the site root by every run, for other readers such as the SunnyDay 
   app's high line), and the drawdown from it to 2 decimals; null when the
   fund's data failed in that run.
 - OPS-6: Every run publishes `privacy.html`, the privacy policy of 投信予報 (app and page): no
-  personal data collected, favorites and data only on the device, GitHub Pages' access logs,
+  personal data collected, favorites and data only on the device (leaving it only in a file the user exports
+  from the app), GitHub Pages' access logs,
   contact through GitHub Issues; and the disclaimer (information, not a solicitation; no
   guarantee of accuracy; no liability for losses). The app's App Store listing links to it.
 
