@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>投信予報</title>
+<meta name="description" content="Daily market forecasts and next NAV estimates for mutual funds.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☀️</text></svg>">
+<style>
+:root {
+  --bg: #f6f7f9; --card: #fff; --text: #14171c; --muted: #6b7280; --line: #e5e7eb;
+  --up: #15803d; --down: #dc2626; --accent: #f59e0b;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0d1117; --card: #161b22; --text: #e6edf3; --muted: #8b949e; --line: #30363d;
+          --up: #3fb950; --down: #f85149; }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.5 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  font-feature-settings: "tnum";
+}
+.wrap { max-width: 1080px; margin: 0 auto; padding: 24px 16px 48px; }
+.top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.top h1 { margin: 0; font-size: 26px; letter-spacing: -.02em; }
+.top h1 span { color: var(--accent); }
+.top time { color: var(--muted); font-size: 13px; }
+h2 { font-size: 18px; margin: 32px 0 12px; }
+h2 span { color: var(--muted); font-weight: 400; font-size: 14px; margin-left: 6px; }
+.grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.card header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.card h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.row { display: flex; align-items: flex-end; gap: 10px; margin-top: 6px; }
+.arrow { color: var(--muted); padding-bottom: 4px; }
+.label { color: var(--muted); font-size: 12px; }
+.num { font-size: 20px; font-weight: 600; }
+.num.big { font-size: 28px; }
+.num small { font-size: 13px; margin-left: 2px; font-weight: 400; }
+.change { font-weight: 600; }
+.up { color: var(--up); } .down { color: var(--down); } .flat { color: var(--muted); }
+.card footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 4px; }
+.badge { font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
+.badge.buy { background: color-mix(in srgb, var(--up) 18%, transparent); color: var(--up); }
+.badge.sell { background: color-mix(in srgb, var(--down) 18%, transparent); color: var(--down); }
+.badge.hold { background: var(--line); color: var(--muted); }
+.badge.high { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--text); }
+.card img { width: 100%; height: auto; border-radius: 8px; background: #fff; margin-top: 6px; }
+.star { background: none; border: 0; padding: 0 6px 0 0; font-size: 17px; line-height: 1; cursor: pointer; color: var(--accent); }
+.note { color: var(--muted); font-size: 12px; margin-top: 40px; }
+.spark { display: block; width: 100%; height: 30px; }
+.spark polyline, .chart path { fill: none; stroke: currentColor; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.card[data-fund] { cursor: pointer; }
+.chart { cursor: default; border-top: 1px solid var(--line); padding-top: 8px; }
+.chart svg { display: block; width: 100%; height: auto; margin: 6px 0; touch-action: pan-y; }
+.chart[data-mode="dd"] path { color: var(--down); }
+.chart circle { fill: var(--accent); }
+.chart text { fill: var(--muted); font-size: 10px; }
+.chart line { stroke: var(--muted); stroke-dasharray: 2 2; }
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.tabs span { flex: 1; }
+.tabs button { background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font: inherit; font-size: 12px; padding: 2px 10px; cursor: pointer; }
+.tabs button.on { color: var(--text); border-color: var(--text); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1><span>☀</span> 投信予報</h1>
+    <time>Updated 2026-12-12 20:17 JST</time>
+  </div>
+  <section id="favorites" hidden><h2>★ Favorites <span>saved in this browser</span></h2><div class="grid"></div></section>
+  <section><h2>MSCI <span>today's NAV estimates</span></h2><div class="grid"><article class="card" data-fund="253425">
+  <header><h3>eMAXIS Slim 全世界株式（オール・カントリー）</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">35,767<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big down">35,565<small>円</small></div></div>
+  </div>
+  <div class="change down">☔ -0.56%</div>
+  <div class="label">MSCI ACWI -0.43% · USD/JPY -0.14%</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,7.4 4.8,1.0 9.5,2.2 14.3,4.1 19.0,12.5 23.8,16.9 28.6,18.9 33.3,26.6 38.1,27.0 42.9,26.1 47.6,29.0 52.4,26.2 57.1,19.8 61.9,16.1 66.7,10.4 71.4,9.2 76.2,8.8 81.0,14.1 85.7,18.6 90.5,15.8 95.2,15.1 100.0,24.5"/></svg>
+  <footer>Estimate error: avg 58円 (0.16%) over 26 NAVs · after 12/10: 35,852 vs actual 35,767</footer>
+</article><article class="card" data-fund="chart_100086">
+  <header><h3>楽天・プラス・オールカントリー株式インデックス・ファンド</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">18,428<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big down">18,324<small>円</small></div></div>
+  </div>
+  <div class="change down">☔ -0.56%</div>
+  <div class="label">MSCI ACWI -0.43% · USD/JPY -0.14%</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,7.5 4.8,1.0 9.5,2.2 14.3,4.1 19.0,12.5 23.8,16.9 28.6,19.0 33.3,26.7 38.1,26.9 42.9,26.2 47.6,29.0 52.4,26.3 57.1,19.8 61.9,16.1 66.7,10.4 71.4,9.2 76.2,8.9 81.0,14.1 85.7,18.6 90.5,15.9 95.2,15.1 100.0,24.5"/></svg>
+  <footer>Estimate error: avg 29円 (0.16%) over 27 NAVs · after 12/10: 18,474 vs actual 18,428</footer>
+</article><article class="card" data-fund="JP90C000TE79">
+  <header><h3>SBI・オールカントリー・インデックス・ファンド</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">9,787<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big down">9,732<small>円</small></div></div>
+  </div>
+  <div class="change down">☔ -0.56%</div>
+  <div class="label">MSCI ACWI -0.43% · USD/JPY -0.14%</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,12.2 5.9,12.7 11.8,15.7 17.6,26.7 23.5,24.4 29.4,26.2 35.3,29.0 41.2,25.6 47.1,16.2 52.9,11.7 58.8,3.0 64.7,1.6 70.6,1.0 76.5,8.7 82.4,15.3 88.2,11.3 94.1,9.3 100.0,24.6"/></svg>
+  <footer>Estimate error: avg 15円 (0.15%) over 8 NAVs · after 12/10: 9,846 vs actual 9,787</footer>
+</article><article class="card" data-fund="253209">
+  <header><h3>eMAXIS Slim 全世界株式（除く日本）</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">36,115<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big down">35,911<small>円</small></div></div>
+  </div>
+  <div class="change down">☔ -0.56%</div>
+  <div class="label">MSCI ACWI -0.43% · USD/JPY -0.14%</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,7.7 4.8,1.0 9.5,2.2 14.3,4.0 19.0,12.3 23.8,16.8 28.6,19.0 33.3,26.1 38.1,27.1 42.9,26.0 47.6,29.0 52.4,26.5 57.1,20.3 61.9,16.5 66.7,10.7 71.4,9.8 76.2,9.1 81.0,14.4 85.7,19.0 90.5,16.0 95.2,15.4 100.0,24.4"/></svg>
+  <footer>Estimate error: avg 56円 (0.15%) over 26 NAVs · after 12/10: 36,183 vs actual 36,115</footer>
+</article><article class="card" data-fund="252653">
+  <header><h3>eMAXIS Slim 先進国株式インデックス</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">42,962<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big down">42,844<small>円</small></div></div>
+  </div>
+  <div class="change down">☔ -0.27%</div>
+  <div class="label">MSCI World -0.14% · USD/JPY -0.14%</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,7.8 4.8,1.0 9.5,1.8 14.3,3.6 19.0,12.0 23.8,16.9 28.6,19.3 33.3,27.0 38.1,26.4 42.9,26.9 47.6,29.0 52.4,26.8 57.1,20.4 61.9,17.9 66.7,11.4 71.4,10.2 76.2,9.8 81.0,14.9 85.7,19.7 90.5,16.4 95.2,15.5 100.0,26.5"/></svg>
+  <footer>Estimate error: avg 53円 (0.12%) over 26 NAVs · after 12/10: 43,043 vs actual 42,962</footer>
+</article></div></section><section><h2>S&P500 <span>today's NAV estimates</span></h2><div class="grid"><article class="card" data-fund="253266">
+  <header><h3>eMAXIS Slim 米国株式（S&P500）</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">42,015<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big up">42,075<small>円</small></div></div>
+  </div>
+  <div class="change up">☀️ +0.14%</div>
+  <div class="label">S&P500 +0.28% · USD/JPY -0.14%</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,8.9 4.8,1.0 9.5,1.8 14.3,3.7 19.0,13.2 23.8,17.2 28.6,18.6 33.3,27.1 38.1,25.0 42.9,26.0 47.6,27.9 52.4,27.0 57.1,19.9 61.9,16.9 66.7,10.1 71.4,9.9 76.2,9.6 81.0,16.3 85.7,21.7 90.5,18.2 95.2,17.6 100.0,29.0"/></svg>
+  <footer>Estimate error: avg 2円 (0.01%) over 26 NAVs · after 12/10: 42,013 vs actual 42,015</footer>
+</article><article class="card" data-fund="JP90C000J569">
+  <header><h3>SBI・V・S&P500インデックス・ファンド</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">38,407<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big up">38,461<small>円</small></div></div>
+  </div>
+  <div class="change up">☀️ +0.14%</div>
+  <div class="label">S&P500 +0.28% · USD/JPY -0.14%</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,8.8 4.8,1.0 9.5,1.7 14.3,3.5 19.0,13.0 23.8,17.1 28.6,18.7 33.3,27.2 38.1,24.9 42.9,25.9 47.6,27.8 52.4,26.9 57.1,19.6 61.9,17.4 66.7,10.0 71.4,9.8 76.2,9.5 81.0,16.4 85.7,21.7 90.5,18.2 95.2,17.5 100.0,29.0"/></svg>
+  <footer>Estimate error: avg 15円 (0.04%) over 26 NAVs · after 12/10: 38,402 vs actual 38,407</footer>
+</article><article class="card" data-fund="chart_100087">
+  <header><h3>楽天・プラス・S&P500インデックス・ファンド</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">18,694<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big up">18,720<small>円</small></div></div>
+  </div>
+  <div class="change up">☀️ +0.14%</div>
+  <div class="label">S&P500 +0.28% · USD/JPY -0.14%</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,8.8 4.8,1.0 9.5,1.7 14.3,3.6 19.0,13.1 23.8,17.2 28.6,18.6 33.3,27.1 38.1,25.0 42.9,26.0 47.6,27.8 52.4,27.0 57.1,19.9 61.9,16.8 66.7,10.0 71.4,9.9 76.2,9.5 81.0,16.3 85.7,21.7 90.5,18.2 95.2,17.5 100.0,29.0"/></svg>
+  <footer>Estimate error: avg 1円 (0.01%) over 27 NAVs · after 12/10: 18,694 vs actual 18,694</footer>
+</article><article class="card" data-fund="JP90C000GUL6">
+  <header><h3>iFreeレバレッジ S&P500</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">30,807<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big up">30,978<small>円</small></div></div>
+  </div>
+  <div class="change up">☀️ +0.56%</div>
+  <div class="label">S&P500 +0.28% ×2 · USD/JPY hedged</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,5.7 4.8,1.0 9.5,2.2 14.3,3.8 19.0,10.8 23.8,14.6 28.6,15.5 33.3,22.2 38.1,19.6 42.9,21.3 47.6,22.3 52.4,22.3 57.1,17.2 61.9,15.2 66.7,12.1 71.4,12.2 76.2,12.0 81.0,17.3 85.7,20.7 90.5,19.3 95.2,19.2 100.0,29.0"/></svg>
+  <footer>Estimate error: avg 23円 (0.07%) over 26 NAVs · after 12/10: 30,803 vs actual 30,807</footer>
+</article></div></section><section><h2>NASDAQ100 <span>today's NAV estimates</span></h2><div class="grid"><article class="card" data-fund="JP90C000PDY6">
+  <header><h3>ニッセイNASDAQ100インデックスファンド</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">25,062<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big up">25,348<small>円</small></div></div>
+  </div>
+  <div class="change up">☀️ +1.14%</div>
+  <div class="label">NASDAQ100 +1.28% · USD/JPY -0.14%</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,9.9 4.8,1.0 9.5,1.4 14.3,5.5 19.0,14.9 23.8,16.9 28.6,15.9 33.3,22.7 38.1,21.1 42.9,26.5 47.6,29.0 52.4,28.4 57.1,20.2 61.9,16.1 66.7,8.4 71.4,10.0 76.2,7.1 81.0,15.7 85.7,21.6 90.5,17.7 95.2,15.4 100.0,24.9"/></svg>
+  <footer>Estimate error: avg 1円 (0.00%) over 26 NAVs · after 12/10: 25,062 vs actual 25,062</footer>
+</article><article class="card" data-fund="chart_100091">
+  <header><h3>楽天・プラス・NASDAQ-100インデックス・ファンド</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">16,877<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big up">17,070<small>円</small></div></div>
+  </div>
+  <div class="change up">☀️ +1.14%</div>
+  <div class="label">NASDAQ100 +1.28% · USD/JPY -0.14%</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,9.9 4.8,1.0 9.5,1.4 14.3,5.5 19.0,14.9 23.8,16.9 28.6,15.9 33.3,22.7 38.1,21.1 42.9,26.5 47.6,29.0 52.4,28.3 57.1,20.2 61.9,16.1 66.7,8.4 71.4,10.0 76.2,7.1 81.0,15.7 85.7,21.6 90.5,17.7 95.2,15.4 100.0,24.9"/></svg>
+  <footer>Estimate error: avg 1円 (0.00%) over 26 NAVs · after 12/10: 16,877 vs actual 16,877</footer>
+</article><article class="card" data-fund="JP90C000SWF9">
+  <header><h3>SBI NASDAQ100インデックス・ファンド</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">8,997<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big up">9,100<small>円</small></div></div>
+  </div>
+  <div class="change up">☀️ +1.14%</div>
+  <div class="label">NASDAQ100 +1.28% · USD/JPY -0.14%</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,9.9 4.8,1.0 9.5,1.4 14.3,5.5 19.0,14.9 23.8,16.9 28.6,15.8 33.3,22.7 38.1,21.2 42.9,26.5 47.6,29.0 52.4,28.4 57.1,20.3 61.9,16.2 66.7,8.4 71.4,10.0 76.2,7.1 81.0,15.7 85.7,21.6 90.5,17.7 95.2,15.5 100.0,24.9"/></svg>
+  <footer>Estimate error: avg 1円 (0.01%) over 26 NAVs · after 12/10: 8,997 vs actual 8,997</footer>
+</article><article class="card" data-fund="JP90C000H0S5">
+  <header><h3>iFreeレバレッジ NASDAQ100</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">52,629<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big up">53,977<small>円</small></div></div>
+  </div>
+  <div class="change up">☀️ +2.56%</div>
+  <div class="label">NASDAQ100 +1.28% ×2 · USD/JPY hedged</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,8.3 4.8,1.0 9.5,2.0 14.3,6.1 19.0,14.7 23.8,17.0 28.6,15.8 33.3,22.3 38.1,20.1 42.9,25.9 47.6,27.8 52.4,27.8 57.1,20.7 61.9,17.1 66.7,12.0 71.4,13.6 76.2,10.8 81.0,18.9 85.7,23.8 90.5,21.4 95.2,19.5 100.0,29.0"/></svg>
+  <footer>Estimate error: avg 39円 (0.07%) over 26 NAVs · after 12/10: 52,605 vs actual 52,629</footer>
+</article><article class="card" data-fund="chart_100071">
+  <header><h3>楽天レバレッジNASDAQ-100</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">11,932<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big up">12,238<small>円</small></div></div>
+  </div>
+  <div class="change up">☀️ +2.56%</div>
+  <div class="label">NASDAQ100 +1.28% ×2 · USD/JPY hedged</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,8.3 4.8,1.0 9.5,2.0 14.3,6.0 19.0,14.6 23.8,16.9 28.6,15.6 33.3,22.2 38.1,19.9 42.9,25.8 47.6,27.6 52.4,27.6 57.1,20.6 61.9,17.0 66.7,11.8 71.4,13.5 76.2,10.8 81.0,18.9 85.7,23.8 90.5,21.4 95.2,19.5 100.0,29.0"/></svg>
+  <footer>Estimate error: avg 8円 (0.06%) over 26 NAVs · after 12/10: 11,931 vs actual 11,932</footer>
+</article><article class="card" data-fund="JP90C000QZ77">
+  <header><h3>auAMレバレッジNASDAQ100為替ヘッジ無し</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">15,752<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big up">16,133<small>円</small></div></div>
+  </div>
+  <div class="change up">☀️ +2.42%</div>
+  <div class="label">NASDAQ100 +1.28% ×2 · USD/JPY -0.14%</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,9.3 4.8,1.0 9.5,1.7 14.3,5.9 19.0,15.1 23.8,17.4 28.6,16.2 33.3,22.9 38.1,21.1 42.9,26.8 47.6,29.0 52.4,28.7 57.1,21.2 61.9,17.3 66.7,10.8 71.4,12.4 76.2,9.4 81.0,17.9 85.7,23.4 90.5,20.4 95.2,18.2 100.0,27.7"/></svg>
+  <footer>Estimate error: avg 11円 (0.06%) over 26 NAVs · after 12/10: 15,737 vs actual 15,752</footer>
+</article><article class="card" data-fund="JP90C000KW84">
+  <header><h3>NASDAQ100 3倍ブル</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">21,016<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big up">21,823<small>円</small></div></div>
+  </div>
+  <div class="change up">☀️ +3.84%</div>
+  <div class="label">NASDAQ100 +1.28% ×3 · USD/JPY hedged</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,7.8 4.8,1.0 9.5,1.0 14.3,5.9 19.0,14.0 23.8,16.1 28.6,15.0 33.3,20.9 38.1,20.7 42.9,25.8 47.6,27.4 52.4,27.4 57.1,21.4 61.9,18.1 66.7,13.6 71.4,15.1 76.2,12.7 81.0,20.0 85.7,24.3 90.5,22.2 95.2,20.6 100.0,29.0"/></svg>
+  <footer>Estimate error: avg 59円 (0.24%) over 26 NAVs · after 12/10: 21,010 vs actual 21,016</footer>
+</article><article class="card" data-fund="JP90C000T9H5">
+  <header><h3>auAMトリプル・NASDAQ100為替ヘッジ無し</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">6,244<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big up">6,475<small>円</small></div></div>
+  </div>
+  <div class="change up">☀️ +3.70%</div>
+  <div class="label">NASDAQ100 +1.28% ×3 · USD/JPY -0.14%</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,8.9 4.8,1.0 9.5,1.9 14.3,6.1 19.0,15.2 23.8,17.4 28.6,16.3 33.3,22.6 38.1,21.4 42.9,26.7 47.6,28.6 52.4,28.4 57.1,21.7 61.9,18.4 66.7,12.6 71.4,14.1 76.2,11.6 81.0,19.7 85.7,24.6 90.5,22.0 95.2,20.1 100.0,29.0"/></svg>
+  <footer>Estimate error: avg 9円 (0.13%) over 26 NAVs · after 12/10: 6,240 vs actual 6,244</footer>
+</article></div></section><section><h2>FANG+ <span>today's NAV estimates</span></h2><div class="grid"><article class="card" data-fund="JP90C000FZD4">
+  <header><h3>iFreeNEXT FANG+インデックス</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">88,263<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big up">90,213<small>円</small></div></div>
+  </div>
+  <div class="change up">☀️ +2.21%</div>
+  <div class="label">FANG+ +2.35% · USD/JPY -0.14%</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,8.2 4.8,1.3 9.5,1.0 14.3,4.2 19.0,15.0 23.8,17.0 28.6,15.3 33.3,22.5 38.1,22.0 42.9,26.4 47.6,29.0 52.4,28.4 57.1,20.3 61.9,15.7 66.7,7.2 71.4,8.8 76.2,10.1 81.0,19.8 85.7,21.4 90.5,16.9 95.2,14.5 100.0,21.0"/></svg>
+  <footer>Estimate error: avg 5円 (0.01%) over 26 NAVs · after 12/10: 88,266 vs actual 88,263</footer>
+</article><article class="card" data-fund="JP90C000KLQ6">
+  <header><h3>iFreeレバレッジ FANG+</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">33,312<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big up">34,877<small>円</small></div></div>
+  </div>
+  <div class="change up">☀️ +4.70%</div>
+  <div class="label">FANG+ +2.35% ×2 · USD/JPY hedged</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,7.0 4.8,1.0 9.5,1.0 14.3,4.8 19.0,16.1 23.8,18.6 28.6,16.6 33.3,24.4 38.1,22.2 42.9,26.7 47.6,29.0 52.4,29.0 57.1,20.7 61.9,16.1 66.7,9.5 71.4,11.4 76.2,12.9 81.0,23.2 85.7,24.2 90.5,20.7 95.2,18.6 100.0,26.0"/></svg>
+  <footer>Estimate error: avg 43円 (0.12%) over 26 NAVs · after 12/10: 33,307 vs actual 33,312</footer>
+</article></div></section><section><h2>SOX <span>today's NAV estimates</span></h2><div class="grid"><article class="card" data-fund="JP90C000PDZ3">
+  <header><h3>ニッセイSOX指数インデックスファンド（米国半導体株）</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">34,130<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big up">35,529<small>円</small></div></div>
+  </div>
+  <div class="change up">☀️ +4.10%</div>
+  <div class="label">SOX +4.24% · USD/JPY -0.14%</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,10.4 4.8,1.0 9.5,1.6 14.3,7.2 19.0,15.8 23.8,15.2 28.6,15.2 33.3,18.7 38.1,16.6 42.9,27.9 47.6,29.0 52.4,28.7 57.1,22.3 61.9,18.3 66.7,10.3 71.4,14.2 76.2,8.3 81.0,18.4 85.7,24.4 90.5,24.8 95.2,20.1 100.0,26.4"/></svg>
+  <footer>Estimate error: avg 2円 (0.01%) over 26 NAVs · after 12/10: 34,126 vs actual 34,130</footer>
+</article><article class="card" data-fund="chart_100092">
+  <header><h3>楽天・プラス・SOXインデックス・ファンド</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">22,789<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big up">23,723<small>円</small></div></div>
+  </div>
+  <div class="change up">☀️ +4.10%</div>
+  <div class="label">SOX +4.24% · USD/JPY -0.14%</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,10.4 4.8,1.0 9.5,1.6 14.3,7.2 19.0,15.8 23.8,15.2 28.6,15.2 33.3,18.7 38.1,16.7 42.9,27.9 47.6,29.0 52.4,28.7 57.1,22.3 61.9,18.3 66.7,10.3 71.4,14.2 76.2,8.3 81.0,18.3 85.7,24.4 90.5,24.8 95.2,20.0 100.0,26.4"/></svg>
+  <footer>Estimate error: avg 5円 (0.02%) over 26 NAVs · after 12/10: 22,785 vs actual 22,789</footer>
+</article></div></section><section><h2>SCHD <span>today's NAV estimates</span></h2><div class="grid"><article class="card" data-fund="chart_100119">
+  <header><h3>楽天・シュワブ・高配当株式・米国ファンド（資産成長型）</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">14,342<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big down">14,185<small>円</small></div></div>
+  </div>
+  <div class="change down">☔ -1.10%</div>
+  <div class="label">SCHD -0.96% · USD/JPY -0.14%</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,8.1 4.8,3.1 9.5,3.5 14.3,1.0 19.0,5.9 23.8,13.1 28.6,22.1 33.3,29.0 38.1,28.0 42.9,19.9 47.6,15.3 52.4,14.2 57.1,8.5 61.9,11.3 66.7,9.2 71.4,5.1 76.2,5.2 81.0,3.9 85.7,8.6 90.5,5.4 95.2,6.7 100.0,17.3"/></svg>
+  <footer>Estimate error: avg 5円 (0.03%) over 27 NAVs · after 12/10: 14,344 vs actual 14,342</footer>
+</article><article class="card" data-fund="chart_100105">
+  <header><h3>楽天・シュワブ・高配当株式・米国ファンド（四半期決算型）</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">13,963<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big down">13,810<small>円</small></div></div>
+  </div>
+  <div class="change down">☔ -1.10%</div>
+  <div class="label">SCHD -0.96% · USD/JPY -0.14%</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,8.1 4.8,3.1 9.5,3.4 14.3,1.0 19.0,5.9 23.8,13.1 28.6,22.0 33.3,29.0 38.1,28.1 42.9,23.2 47.6,18.6 52.4,17.6 57.1,11.9 61.9,14.8 66.7,12.5 71.4,8.5 76.2,8.5 81.0,7.3 85.7,12.0 90.5,8.8 95.2,10.1 100.0,20.6"/></svg>
+  <footer>Estimate error: avg 9円 (0.06%) over 27 NAVs · after 12/10: 13,964 vs actual 13,963</footer>
+</article><article class="card" data-fund="JP90C000REE2">
+  <header><h3>SBI・S・米国高配当株式ファンド（年4回決算型）</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">13,143<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big down">12,999<small>円</small></div></div>
+  </div>
+  <div class="change down">☔ -1.10%</div>
+  <div class="label">SCHD -0.96% · USD/JPY -0.14%</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,8.2 4.8,3.1 9.5,3.5 14.3,1.0 19.0,5.8 23.8,13.1 28.6,22.1 33.3,29.0 38.1,28.1 42.9,19.9 47.6,15.2 52.4,14.1 57.1,8.4 61.9,11.3 66.7,9.1 71.4,5.0 76.2,5.1 81.0,3.8 85.7,8.4 90.5,5.2 95.2,6.6 100.0,17.1"/></svg>
+  <footer>Estimate error: avg 5円 (0.03%) over 26 NAVs · after 12/10: 13,139 vs actual 13,143</footer>
+</article></div></section><section><h2>Gold <span>today's NAV estimates</span></h2><div class="grid"><article class="card" data-fund="251065">
+  <header><h3>三菱UFJ 純金ファンド</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">44,162<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big up">44,843<small>円</small></div></div>
+  </div>
+  <div class="change up">☀️ +1.54%</div>
+  <div class="label">Gold +1.59% · USD/JPY -0.05%</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,1.0 4.8,3.4 9.5,7.2 14.3,10.4 19.0,9.7 23.8,14.6 28.6,17.5 33.3,27.1 38.1,23.9 42.9,29.0 47.6,26.7 52.4,22.1 57.1,20.5 61.9,22.3 66.7,23.0 71.4,19.3 76.2,20.8 81.0,14.2 85.7,13.7 90.5,14.7 95.2,13.6 100.0,20.1"/></svg>
+  <footer>Estimate error: avg 133円 (0.29%) over 26 NAVs · after 12/10: 44,429 vs actual 44,162</footer>
+</article><article class="card" data-fund="chart_100123">
+  <header><h3>楽天・ゴールド・ファンド（為替ヘッジなし）</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">7,785<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big up">7,835<small>円</small></div></div>
+  </div>
+  <div class="change up">☀️ +0.64%</div>
+  <div class="label">Gold +0.78% · USD/JPY -0.14%</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,1.0 4.8,2.7 9.5,9.0 14.3,8.8 19.0,11.0 23.8,10.9 28.6,18.5 33.3,22.5 38.1,24.7 42.9,29.0 47.6,28.1 52.4,27.6 57.1,23.0 61.9,24.2 66.7,23.6 71.4,20.3 76.2,15.5 81.0,13.0 85.7,13.8 90.5,14.1 95.2,8.6 100.0,17.6"/></svg>
+  <footer>Estimate error: avg 6円 (0.08%) over 27 NAVs · after 12/10: 7,784 vs actual 7,785</footer>
+</article><article class="card" data-fund="chart_100122">
+  <header><h3>楽天・ゴールド・ファンド（為替ヘッジあり）</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">7,404<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big up">7,462<small>円</small></div></div>
+  </div>
+  <div class="change up">☀️ +0.78%</div>
+  <div class="label">Gold +0.78% · USD/JPY hedged</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,1.0 4.8,3.8 9.5,10.3 14.3,10.1 19.0,11.7 23.8,11.9 28.6,19.0 33.3,22.8 38.1,24.3 42.9,29.0 47.6,27.8 52.4,27.7 57.1,23.5 61.9,24.8 66.7,25.8 71.4,22.7 76.2,18.2 81.0,15.7 85.7,15.9 90.5,17.1 95.2,12.1 100.0,21.2"/></svg>
+  <footer>Estimate error: avg 6円 (0.09%) over 26 NAVs · after 12/10: 7,404 vs actual 7,404</footer>
+</article><article class="card" data-fund="JP90C000PLM4">
+  <header><h3>SBI・iシェアーズ・ゴールドファンド（為替ヘッジなし）</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">21,639<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big down">21,469<small>円</small></div></div>
+  </div>
+  <div class="change down">☔ -0.79%</div>
+  <div class="label">Gold -0.65% · USD/JPY -0.14%</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,1.0 4.8,1.0 9.5,7.4 14.3,6.6 19.0,8.5 23.8,7.7 28.6,14.5 33.3,17.0 38.1,18.2 42.9,23.1 47.6,29.0 52.4,22.9 57.1,20.0 61.9,19.8 66.7,19.6 71.4,17.5 76.2,12.2 81.0,12.2 85.7,12.3 90.5,10.8 95.2,10.0 100.0,12.0"/></svg>
+  <footer>Estimate error: avg 182円 (0.85%) over 26 NAVs · after 12/10: 21,924 vs actual 21,639</footer>
+</article><article class="card" data-fund="JP90C000PLL6">
+  <header><h3>SBI・iシェアーズ・ゴールドファンド（為替ヘッジあり）</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">15,672<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big down">15,570<small>円</small></div></div>
+  </div>
+  <div class="change down">☔ -0.65%</div>
+  <div class="label">Gold -0.65% · USD/JPY hedged</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,1.0 4.8,2.0 9.5,8.6 14.3,7.8 19.0,9.2 23.8,8.6 28.6,15.1 33.3,17.6 38.1,18.3 42.9,23.5 47.6,29.0 52.4,23.3 57.1,20.7 61.9,20.6 66.7,21.8 71.4,19.8 76.2,14.8 81.0,14.7 85.7,14.3 90.5,13.5 95.2,13.0 100.0,15.5"/></svg>
+  <footer>Estimate error: avg 136円 (0.87%) over 26 NAVs · after 12/10: 15,883 vs actual 15,672</footer>
+</article><article class="card" data-fund="JP90C000RXU8">
+  <header><h3>ステート・ストリート・ゴールド・オープン（為替ヘッジなし）</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">12,045<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big up">12,123<small>円</small></div></div>
+  </div>
+  <div class="change up">☀️ +0.64%</div>
+  <div class="label">Gold +0.78% · USD/JPY -0.14%</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,1.0 4.8,2.7 9.5,9.0 14.3,8.7 19.0,10.9 23.8,10.9 28.6,18.5 33.3,22.5 38.1,24.7 42.9,29.0 47.6,28.1 52.4,27.6 57.1,23.0 61.9,24.2 66.7,23.6 71.4,20.3 76.2,15.5 81.0,13.0 85.7,13.8 90.5,14.1 95.2,8.6 100.0,17.5"/></svg>
+  <footer>Estimate error: avg 9円 (0.08%) over 26 NAVs · after 12/10: 12,043 vs actual 12,045</footer>
+</article><article class="card" data-fund="JP90C000F6M7">
+  <header><h3>アモーヴァ ゴールド・ファンド（為替ヘッジなし）</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">39,805<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big up">40,061<small>円</small></div></div>
+  </div>
+  <div class="change up">☀️ +0.64%</div>
+  <div class="label">Gold +0.78% · USD/JPY -0.14%</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,1.0 4.8,2.6 9.5,8.9 14.3,8.7 19.0,10.9 23.8,11.0 28.6,18.5 33.3,22.4 38.1,24.6 42.9,29.0 47.6,28.1 52.4,27.6 57.1,23.0 61.9,24.2 66.7,23.6 71.4,20.3 76.2,15.5 81.0,13.0 85.7,13.8 90.5,14.2 95.2,8.6 100.0,17.6"/></svg>
+  <footer>Estimate error: avg 31円 (0.08%) over 26 NAVs · after 12/10: 39,797 vs actual 39,805</footer>
+</article><article class="card" data-fund="JP90C000F6L9">
+  <header><h3>アモーヴァ ゴールド・ファンド（為替ヘッジあり）</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">19,700<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big up">19,854<small>円</small></div></div>
+  </div>
+  <div class="change up">☀️ +0.78%</div>
+  <div class="label">Gold +0.78% · USD/JPY hedged</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,1.0 4.8,3.7 9.5,10.2 14.3,10.0 19.0,11.7 23.8,11.9 28.6,19.0 33.3,22.8 38.1,24.3 42.9,29.0 47.6,27.8 52.4,27.7 57.1,23.5 61.9,24.8 66.7,25.8 71.4,22.8 76.2,18.3 81.0,15.8 85.7,16.0 90.5,17.1 95.2,12.1 100.0,21.3"/></svg>
+  <footer>Estimate error: avg 17円 (0.09%) over 26 NAVs · after 12/10: 19,704 vs actual 19,700</footer>
+</article></div></section><section><h2>Gold Plus <span>today's NAV estimates</span></h2><div class="grid"><article class="card" data-fund="JP90C000SNW3">
+  <header><h3>Tracers MSCIオール・カントリー・ゴールドプラス</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">7,285<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big down">7,238<small>円</small></div></div>
+  </div>
+  <div class="change down">☔ -0.64%</div>
+  <div class="label">MSCI ACWI -0.43% · Gold -0.08% · USD/JPY -0.14%</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,2.5 4.8,1.0 9.5,5.8 14.3,6.5 19.0,11.0 23.8,12.1 28.6,17.6 33.3,22.6 38.1,23.5 42.9,27.3 47.6,29.0 52.4,28.2 57.1,22.2 61.9,21.2 66.7,20.4 71.4,18.2 76.2,14.6 81.0,16.0 85.7,17.6 90.5,16.2 95.2,15.5 100.0,21.2"/></svg>
+  <footer>Estimate error: avg 34円 (0.45%) over 26 NAVs · after 12/10: 7,312 vs actual 7,285</footer>
+</article><article class="card" data-fund="JP90C000NS46">
+  <header><h3>Tracers S&P500ゴールドプラス</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">34,238<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big up">34,259<small>円</small></div></div>
+  </div>
+  <div class="change up">☀️ +0.06%</div>
+  <div class="label">S&P500 +0.28% · Gold -0.08% · USD/JPY -0.14%</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,2.7 4.8,1.0 9.5,5.8 14.3,6.5 19.0,11.1 23.8,12.2 28.6,17.5 33.3,22.7 38.1,23.7 42.9,27.4 47.6,29.0 52.4,28.7 57.1,22.6 61.9,21.8 66.7,21.0 71.4,19.0 76.2,15.3 81.0,17.1 85.7,18.8 90.5,17.2 95.2,16.8 100.0,22.8"/></svg>
+  <footer>Estimate error: avg 153円 (0.43%) over 26 NAVs · after 12/10: 34,209 vs actual 34,238</footer>
+</article><article class="card" data-fund="JP90C000RH60">
+  <header><h3>Tracers NASDAQ100ゴールドプラス</h3></header>
+  <div class="row">
+    <div><div class="label">NAV 12/11</div><div class="num">14,482<small>円</small></div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">12/14 NAV estimate</div><div class="num big up">14,636<small>円</small></div></div>
+  </div>
+  <div class="change up">☀️ +1.06%</div>
+  <div class="label">NASDAQ100 +1.28% · Gold -0.08% · USD/JPY -0.14%</div>
+  <svg class="spark down" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,3.9 4.8,1.0 9.5,5.1 14.3,6.8 19.0,12.1 23.8,12.5 28.6,16.5 33.3,21.3 38.1,21.9 42.9,27.1 47.6,29.0 52.4,28.8 57.1,22.2 61.9,20.7 66.7,18.9 71.4,17.9 76.2,13.6 81.0,16.6 85.7,19.0 90.5,17.0 95.2,15.9 100.0,21.7"/></svg>
+  <footer>Estimate error: avg 67円 (0.44%) over 26 NAVs · after 12/10: 14,462 vs actual 14,482</footer>
+</article></div></section><section><h2>Markets <span>30-day forecast</span></h2><div class="grid"><article class="card">
+  <header><h3>NASDAQ</h3><span class="badge sell">SELL</span></header>
+  <div class="row">
+    <div><div class="label">Now</div><div class="num">23,587.96</div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">30-day forecast</div><div class="num big down">21,576.48</div></div>
+  </div>
+  <div class="change down">-8.53%</div>
+  <footer>Range 20,821.17 – 22,312.04</footer>
+  <img src="NASDAQ_forecast.png" alt="NASDAQ forecast chart" loading="lazy">
+</article><article class="card">
+  <header><h3>S&P500</h3><span class="badge sell">SELL</span></header>
+  <div class="row">
+    <div><div class="label">Now</div><div class="num">7,066.17</div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">30-day forecast</div><div class="num big down">6,781.48</div></div>
+  </div>
+  <div class="change down">-4.03%</div>
+  <footer>Range 6,643.12 – 6,921.86</footer>
+  <img src="S%26P500_forecast.png" alt="S&P500 forecast chart" loading="lazy">
+</article><article class="card">
+  <header><h3>Nikkei225</h3><span class="badge sell">SELL</span></header>
+  <div class="row">
+    <div><div class="label">Now</div><div class="num">57,564.61</div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">30-day forecast</div><div class="num big down">56,149.18</div></div>
+  </div>
+  <div class="change down">-2.46%</div>
+  <footer>Range 53,837.08 – 58,678.77</footer>
+  <img src="Nikkei225_forecast.png" alt="Nikkei225 forecast chart" loading="lazy">
+</article><article class="card">
+  <header><h3>Gold</h3><span class="badge sell">SELL</span></header>
+  <div class="row">
+    <div><div class="label">Now</div><div class="num">3,743.70</div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">30-day forecast</div><div class="num big down">3,228.56</div></div>
+  </div>
+  <div class="change down">-13.76%</div>
+  <footer>Range 3,069.69 – 3,381.83</footer>
+  <img src="Gold_forecast.png" alt="Gold forecast chart" loading="lazy">
+</article><article class="card">
+  <header><h3>Bitcoin</h3><span class="badge sell">SELL</span></header>
+  <div class="row">
+    <div><div class="label">Now</div><div class="num">47,759.53</div></div>
+    <div class="arrow">→</div>
+    <div><div class="label">30-day forecast</div><div class="num big down">23,274.61</div></div>
+  </div>
+  <div class="change down">-51.27%</div>
+  <footer>Range 18,170.08 – 28,382.55</footer>
+  <img src="Bitcoin_forecast.png" alt="Bitcoin forecast chart" loading="lazy">
+</article></div></section>
+  <p class="note">
+    Next NAV estimate = latest NAV × change of the tracked index × change of USD/JPY since the closes that NAV was priced at.
+    BUY/SELL/HOLD compares the current price with the market forecast.
+    Mechanically computed figures for reference only. Not investment advice.
+  </p>
+</div>
+<script>
+// Favorites live in this browser's localStorage, keyed by card title.
+const KEY = 'favorites';
+const favs = new Set(JSON.parse(localStorage.getItem(KEY) || '[]'));
+const fav = document.getElementById('favorites');
+const cards = [...document.querySelectorAll('section .card')];
+for (const card of cards) {
+  const h = card.querySelector('h3');
+  const b = document.createElement('button');
+  b.className = 'star';
+  b.dataset.name = h.textContent;
+  h.prepend(b);
+}
+function render() {
+  const picked = cards.filter(c => favs.has(c.querySelector('.star').dataset.name));
+  fav.querySelector('.grid').replaceChildren(...picked.map(c => {
+    const copy = c.cloneNode(true);
+    copy.querySelector('.chart')?.remove();
+    return copy;
+  }));
+  fav.hidden = !picked.length;
+  for (const b of document.querySelectorAll('.star')) {
+    const on = favs.has(b.dataset.name);
+    b.textContent = on ? '★' : '☆';
+    b.title = on ? 'Remove from favorites' : 'Add to favorites';
+    b.setAttribute('aria-pressed', on);
+  }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.star');
+  if (b) {
+    const n = b.dataset.name;
+    favs.has(n) ? favs.delete(n) : favs.add(n);
+    localStorage.setItem(KEY, JSON.stringify([...favs]));
+    render();
+    return;
+  }
+  const box = e.target.closest('.chart');
+  if (box) {
+    const t = e.target.closest('button');
+    const h = histories[box.closest('.card').dataset.fund];
+    if (t && h) {
+      Object.assign(box.dataset, t.dataset);
+      draw(box, h.rows);
+    }
+    return;
+  }
+  const card = e.target.closest('.card[data-fund]');
+  if (!card) return;
+  const open = card.querySelector('.chart');
+  open ? open.remove() : openChart(card);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches('.card[data-fund]')) e.target.click();
+});
+for (const c of document.querySelectorAll('.card[data-fund]')) c.tabIndex = 0;
+render();
+
+// A fund's chart: its history file is fetched the first time its card is opened.
+// Rows are [date, actual_nav, estimated_nav, error_jpy, error_pct, drawdown_pct].
+const RANGES = { '1M': 31, '3M': 92, '1Y': 366, 'Max': Infinity };
+const histories = {};
+const yen = v => Math.round(v).toLocaleString('ja-JP') + '円';
+const pct = (v, d = 1) => (v > 0 ? '+' : '') + v.toFixed(d) + '%';
+
+async function openChart(card) {
+  const box = document.createElement('div');
+  box.className = 'chart';
+  Object.assign(box.dataset, { range: '3M', mode: 'nav' });
+  box.innerHTML = '<div class="tabs">'
+    + Object.keys(RANGES).map(r => `<button data-range="${r}">${r}</button>`).join('')
+    + '<span></span><button data-mode="nav">NAV</button><button data-mode="dd">Drawdown</button></div>'
+    + '<svg viewBox="0 0 320 140"></svg><div class="label">Loading…</div>';
+  card.append(box);
+  const id = card.dataset.fund;
+  try {
+    histories[id] ??= await fetch(`history/${id}.json`)
+      .then(r => r.ok ? r.json() : Promise.reject(r.status));
+    draw(box, histories[id].rows);
+  } catch {
+    box.querySelector('.label').textContent = 'History unavailable.';
+  }
+}
+
+function draw(box, all) {
+  for (const t of box.querySelectorAll('.tabs button')) {
+    t.classList.toggle('on', t.dataset.range === box.dataset.range || t.dataset.mode === box.dataset.mode);
+  }
+  const days = RANGES[box.dataset.range];
+  const end = Date.parse(all.at(-1)[0]);
+  const rows = all.filter(r => end - Date.parse(r[0]) <= days * 864e5);
+  const dd = box.dataset.mode === 'dd';
+  const shown = rows.flatMap(r => dd ? [r[5]] : [r[1], r[2]]).filter(v => v != null);
+  const hi = dd ? 0 : Math.max(...shown), lo = Math.min(...shown);
+  const W = 320, H = 140, n = rows.length;
+  const x = i => n > 1 ? i / (n - 1) * W : W / 2;
+  const y = v => 6 + (hi - v) / ((hi - lo) || 1) * (H - 12);
+  const line = rows.map((r, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(dd ? r[5] : r[1]).toFixed(1)}`).join('');
+  const dots = dd ? '' : rows.map((r, i) => r[2] == null ? ''
+    : `<circle cx="${x(i).toFixed(1)}" cy="${y(r[2]).toFixed(1)}" r="1.8"/>`).join('');
+  // ACC-1: Drawdown's 0% line is the high since inception (the latest of equal highs).
+  const top = all.reduce((a, r) => r[1] >= a[1] ? r : a);
+  const label = v => dd ? pct(v) : yen(v);
+  const svg = box.querySelector('svg');
+  svg.innerHTML = `<path d="${line}"/>${dots}`
+    + `<text x="${W - 2}" y="12" text-anchor="end">${dd ? `High ${yen(top[1])} on ${top[0]}` : label(hi)}</text>`
+    + `<text x="${W - 2}" y="${H - 2}" text-anchor="end">${label(lo)}</text>`
+    + '<line y1="0" y2="' + H + '"/>';
+  const tip = box.querySelector('.label');
+  const show = i => {
+    const r = rows[i];
+    svg.querySelector('line').setAttribute('x1', x(i));
+    svg.querySelector('line').setAttribute('x2', x(i));
+    tip.textContent = `${r[0]} · NAV ${yen(r[1])}`
+      + (r[2] == null ? '' : ` · estimate ${yen(r[2])} (${r[3] > 0 ? '+' : ''}${Math.round(r[3])}円, ${pct(r[4], 2)})`)
+      + ` · ${pct(r[5])} from high`;
+  };
+  svg.onpointermove = e => {
+    const box = svg.getBoundingClientRect();
+    show(Math.max(0, Math.min(n - 1, Math.round((e.clientX - box.left) / box.width * (n - 1)))));
+  };
+  show(n - 1);
+}
+</script>
+</body>
+</html>
